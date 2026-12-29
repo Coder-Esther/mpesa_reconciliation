@@ -8,6 +8,9 @@ data/downloads/
 data/raw/paysim/*
 !data/raw/paysim/.gitkeep
 
+# Answer key for the simulated data, used only to score the results
+data/answer_key/
+
 # Files the code can rebuild
 data/processed/*
 !data/processed/.gitkeep

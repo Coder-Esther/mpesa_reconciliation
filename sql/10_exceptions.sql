@@ -42,13 +42,14 @@ insert into exception_types values
     (13, 'M-Pesa sale recorded as cash', 'Likely honest error', 'Received, recorded wrongly', 'Change the payment method to M-Pesa. Check that the cash count for that day was short by this amount.'),
     (14, 'Payment with no sale recorded', 'Likely honest error', 'Received, not recorded', 'Check stock and the shop''s notes for that time, then record the sale or refund the customer.'),
     (15, 'M-Pesa code mistyped', 'Likely honest error', 'Received in full', 'Correct the code on the sale.'),
-    (16, 'M-Pesa code left blank', 'Likely honest error', 'Received in full', 'Add the matched code to the sale.'),
-    (17, 'Shop clock wrong', 'Likely honest error', 'No money involved', 'Set the shop computer to update its time automatically.'),
-    (18, 'Money in transit to the bank', 'Normal event', 'Timing only', 'Confirm that it arrives in the next bank file.'),
-    (19, 'Payment confirmation delayed', 'Normal event', 'Received in full', 'None.'),
-    (20, 'One payment for two receipts', 'Normal event', 'Received in full', 'None.'),
-    (21, 'Voided sale with no payment', 'Normal event', 'No money involved', 'None.'),
-    (22, 'Statement row exported twice', 'Normal event', 'No money involved', 'None. The repeat was removed in cleaning.');
+    (16, 'M-Pesa code typed in lowercase', 'Likely honest error', 'Received in full', 'None for the sale. Set the shop system to put codes in capitals.'),
+    (17, 'M-Pesa code left blank', 'Likely honest error', 'Received in full', 'Add the matched code to the sale.'),
+    (18, 'Shop clock wrong', 'Likely honest error', 'No money involved', 'Set the shop computer to update its time automatically.'),
+    (19, 'Statement row exported twice', 'Likely honest error', 'Counted twice, moved once', 'Remove the repeat, as cleaning does, and find out why the export repeats rows.'),
+    (20, 'Money in transit to the bank', 'Normal event', 'Timing only', 'Confirm that it arrives in the next bank file.'),
+    (21, 'Payment confirmation delayed', 'Normal event', 'Received in full', 'None.'),
+    (22, 'One payment for two receipts', 'Normal event', 'Received in full', 'None.'),
+    (23, 'Voided sale with no payment', 'Normal event', 'No money involved', 'None.');
 
 -- reference identifies the item. pattern_key is what we count to see whether a
 -- type keeps happening for the same cashier, customer, shop or amount.
@@ -145,7 +146,7 @@ where approval_broken or customer_differs;
 -- TILL TO BANK ----------------------------------------------------------------
 insert into found
 select
-    case b.status when 'Not received' then 6 when 'Received short' then 7 else 18 end,
+    case b.status when 'Not received' then 6 when 'Received short' then 7 else 20 end,
     b.transaction_code, null, b.transaction_code, w.completed_at, w.branch_id, null, null,
     b.withdrawn - coalesce(b.deposited, 0),
     case b.status when 'Not received' then 'shop ' || w.branch_id when 'Received short' then 'shortfall of ' || kes(b.withdrawn - b.deposited) end,
@@ -234,35 +235,42 @@ where transaction_code not in (select transaction_code from double_payments)
 
 -- TYPING, CLOCK AND NORMAL EVENTS ---------------------------------------------
 insert into found
-select if(step = 2, 15, 16), receipt_no, receipt_no, transaction_code, corrected_time, branch_id, cashier_id, customer_ref, payment_share, null,
+select if(step = 2, 15, 17), receipt_no, receipt_no, transaction_code, corrected_time, branch_id, cashier_id, customer_ref, payment_share, null,
     if(step = 2, 'Typed ' || typed_code || ', payment is ' || transaction_code || '. ', 'No code typed. Matched to ' || transaction_code || '. ')
         || 'Till, amount and time agree.'
 from match_facts where step in (2, 3);
 
+-- Cleaning puts these codes in capitals, so they match exactly in step 1.
 insert into found
-select 17, branch_id || ' ' || sale_date, null, null, sale_date, branch_id, null, null, 0, null,
+select 16, receipt_no, receipt_no, transaction_code, corrected_time, branch_id, cashier_id, customer_ref, payment_share, null,
+    'Typed ' || typed_code || ', payment is ' || transaction_code || '. Only the capitals differ.'
+from match_facts
+where step = 1 and typed_code <> transaction_code;
+
+insert into found
+select 18, branch_id || ' ' || sale_date, null, null, sale_date, branch_id, null, null, 0, null,
     'Payments were ' || round(median_gap_seconds / 60)::int || ' minutes after the sale time, at the middle of ' || sales_compared || ' sales with an exact code.'
 from shop_clock where correction_seconds <> 0;
 
 insert into found
-select 19, receipt_no, receipt_no, transaction_code, corrected_time, branch_id, cashier_id, customer_ref, payment_share, null,
+select 21, receipt_no, receipt_no, transaction_code, corrected_time, branch_id, cashier_id, customer_ref, payment_share, null,
     'Payment confirmed ' || round(gap_seconds / 60)::int || ' minutes after the sale. The code agrees.'
 from match_facts where gap_seconds > getvariable('normal_gap_seconds');
 
 insert into found
-select 20, transaction_code, null, transaction_code, min(corrected_time), min(branch_id), min(cashier_id), min(customer_ref), min(paid_in), null,
+select 22, transaction_code, null, transaction_code, min(corrected_time), min(branch_id), min(cashier_id), min(customer_ref), min(paid_in), null,
     'Receipts ' || string_agg(receipt_no, ' and ' order by receipt_no) || ' add up to the payment exactly.'
 from match_facts
 where method = 'Exact code, one payment for two receipts'
 group by transaction_code;
 
 insert into found
-select 21, receipt_no, receipt_no, null, corrected_time, branch_id, cashier_id, null, amount, null,
+select 23, receipt_no, receipt_no, null, corrected_time, branch_id, cashier_id, null, amount, null,
     'The sale is voided, has no code, and no payment is linked to it.'
 from sale_facts where detail = 'Voided with no code, no payment expected';
 
 insert into found
-select 22, r.transaction_code || ' row ' || r.source_row, null, r.transaction_code, r.completed_at::timestamp, b.branch_id, null, r.customer_ref,
+select 19, r.transaction_code || ' row ' || r.source_row, null, r.transaction_code, r.completed_at::timestamp, b.branch_id, null, r.customer_ref,
     r.paid_in::decimal(12, 2) + r.withdrawn::decimal(12, 2), null,
     'File row ' || r.source_row || ' repeats an earlier row in every column, including the balance.'
 from raw_mpesa_statement r

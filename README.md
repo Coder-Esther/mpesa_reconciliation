@@ -9,7 +9,7 @@ investigating, and will provide a daily check.
 > not transfer directly to real M-Pesa data.
 
 **Status:** in progress. Setup, data profiling, cleaning, matching,
-reconciliation, the exceptions table and pattern analysis are complete.
+reconciliation, exceptions, pattern analysis and the answer key check are complete.
 
 ## Data
 
@@ -44,6 +44,7 @@ The last command confirms the raw files are unchanged.
 | Build the three reconciliation bridges (run the matching step first) | `.venv\Scripts\python.exe src\reconcile.py` | [Reconciliation](reports/05_reconciliation.md) |
 | Build the exceptions table (run the reconciliation step first) | `.venv\Scripts\python.exe src\find_exceptions.py` | [Exceptions](reports/06_exceptions.md) and [full list](reports/06_exceptions.csv) |
 | Compare rates and test for patterns (run the exceptions step first) | `.venv\Scripts\python.exe src\find_patterns.py` | [Patterns](reports/07_patterns.md) |
+| Score the results against the answer key (the key is not in this repository) | `.venv\Scripts\python.exe src\score_answer_key.py` | [Answer key check](reports/08_answer_key.md) |
 
 ## Folders
 

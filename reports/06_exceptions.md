@@ -25,13 +25,14 @@ Do not add the KES values into one total. money_effect shows why: they are diffe
 | Likely honest error | M-Pesa sale recorded as cash | 45 | 43,706.00 | Received, recorded wrongly |
 | Likely honest error | Payment with no sale recorded | 32 | 28,465.00 | Received, not recorded |
 | Likely honest error | M-Pesa code mistyped | 141 | 131,344.00 | Received in full |
+| Likely honest error | M-Pesa code typed in lowercase | 89 | 74,035.00 | Received in full |
 | Likely honest error | M-Pesa code left blank | 150 | 123,193.00 | Received in full |
 | Likely honest error | Shop clock wrong | 7 | 0.00 | No money involved |
+| Likely honest error | Statement row exported twice | 40 | 41,197.00 | Counted twice, moved once |
 | Normal event | Money in transit to the bank | 6 | 434,300.00 | Timing only |
 | Normal event | Payment confirmation delayed | 60 | 37,801.00 | Received in full |
 | Normal event | One payment for two receipts | 40 | 39,362.00 | Received in full |
 | Normal event | Voided sale with no payment | 70 | 58,683.00 | No money involved |
-| Normal event | Statement row exported twice | 40 | 41,197.00 | No money involved |
 
 ### Needs investigating: patterns and one-offs
 
@@ -72,6 +73,7 @@ A pattern is a reason to ask questions. It is not proof of wrongdoing by any cas
 | Likely honest error | M-Pesa code mistyped | Correct the code on the sale. |
 | Likely honest error | M-Pesa code left blank | Add the matched code to the sale. |
 | Likely honest error | Shop clock wrong | Set the shop computer to update its time automatically. |
+| Likely honest error | Statement row exported twice | Remove the repeat, as cleaning does, and find out why the export repeats rows. |
 | Normal event | Money in transit to the bank | Confirm that it arrives in the next bank file. |
 
 ### How strong is the evidence for "recorded as cash"?

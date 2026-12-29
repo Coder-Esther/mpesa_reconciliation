@@ -111,6 +111,7 @@ No strong pattern by cashier, shop, customer or hour. This is what ordinary mist
 |---|---|---|---|---|
 | M-Pesa code left blank | 150 | 18 | 6 | 1 |
 | M-Pesa code mistyped | 141 | 18 | 6 | 0 |
+| M-Pesa code typed in lowercase | 89 | 18 | 6 | 1 |
 | Sale voided | 86 | 18 | 6 | 0 |
 | M-Pesa sale recorded as cash | 45 | 18 | 6 | 0 |
 | Sale and payment amounts differ | 40 | 15 | 6 | 0 |
@@ -130,6 +131,7 @@ Fewer than 1 in 100 by luck when looked at alone, but not after allowing for the
 | Code not on the statement | hour | B05 18:00 | other hours in the same shop | 15 | 5.2 | 14.33 | 3.55 |
 | Code not on the statement | hour | B05 20:00 | other hours in the same shop | 9 | 2.9 | 15.54 | 4.15 |
 | M-Pesa code left blank | hour | B04 20:00 | other hours in the same shop | 5 | 1.3 | 11.29 | 2.18 |
+| M-Pesa code typed in lowercase | hour | B06 09:00 | other hours in the same shop | 3 | 0.3 | 12.77 | 0.81 |
 | Payment reversed after a completed sale | cashier | C001 | all other cashiers | 6 | 1.8 | 1.93 | 0.47 |
 | Refund given | hour | 14:00 | all other hours | 22 | 11.7 | 7.12 | 3.53 |
 | Refund given | hour | B01 14:00 | other hours in the same shop | 7 | 2.2 | 10.89 | 2.84 |
@@ -139,12 +141,12 @@ Fewer than 1 in 100 by luck when looked at alone, but not after allowing for the
 
 | dimension | compared_with | groups_tested | strong | weak |
 |---|---|---|---|---|
-| cashier | all other cashiers | 198 | 6 | 1 |
-| cashier | colleagues in the same shop | 198 | 3 | 0 |
+| cashier | all other cashiers | 216 | 6 | 1 |
+| cashier | colleagues in the same shop | 216 | 3 | 0 |
 | customer | all other customers | 26,768 | 4 | 0 |
-| hour | all other hours | 177 | 0 | 4 |
-| hour | other hours in the same shop | 1,028 | 0 | 4 |
-| shop | all other shops | 78 | 4 | 1 |
+| hour | all other hours | 190 | 0 | 4 |
+| hour | other hours in the same shop | 1,106 | 0 | 5 |
+| shop | all other shops | 84 | 4 | 1 |
 
 ### Safety checks
 

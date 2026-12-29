@@ -28,6 +28,7 @@ with measures as (
         ('Sale and payment amounts differ', ['Sale amount is more than the payment', 'Sale amount is less than the payment']),
         ('Paid into another shop''s till', ['Paid into another shop''s till']),
         ('M-Pesa code mistyped', ['M-Pesa code mistyped']),
+        ('M-Pesa code typed in lowercase', ['M-Pesa code typed in lowercase']),
         ('M-Pesa code left blank', ['M-Pesa code left blank'])
     ) as v(measure, types)
 )
