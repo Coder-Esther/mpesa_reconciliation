@@ -1,0 +1,144 @@
+// DAX measures for the dashboard.
+//
+// How to use: open DAX query view in Power BI Desktop, paste this whole file and
+// press Run. The results at the bottom should match reports/14_power_bi_numbers.md.
+// Then choose "Update model with changes" to add every measure to the model.
+// The table called 'Key measures' must exist first. See docs/power_bi_guide.md.
+
+DEFINE
+
+// ---- SALES AND TILLS ----
+
+MEASURE 'Key measures'[M-Pesa sales KES] =
+    CALCULATE ( SUM ( sales[amount_kes] ), KEEPFILTERS ( sales[payment_method] = "M-Pesa" ), KEEPFILTERS ( sales[sale_status] = "Completed" ) )
+
+MEASURE 'Key measures'[M-Pesa sales] =
+    CALCULATE ( COUNTROWS ( sales ), KEEPFILTERS ( sales[payment_method] = "M-Pesa" ), KEEPFILTERS ( sales[sale_status] = "Completed" ) )
+
+MEASURE 'Key measures'[Matched %] =
+    DIVIDE ( CALCULATE ( [M-Pesa sales], KEEPFILTERS ( sales[match_status] = "Matched" ) ), [M-Pesa sales] )
+
+MEASURE 'Key measures'[Till payments KES] =
+    CALCULATE ( SUM ( till_movements[amount_kes] ), KEEPFILTERS ( till_movements[transaction_type] = "Customer payment" ) )
+
+// A small difference can hide large ones that cancel out. Always show it beside
+// Items to investigate.
+MEASURE 'Key measures'[Sales minus payments KES] =
+    [M-Pesa sales KES] - [Till payments KES]
+
+
+// ---- RECONCILIATION ----
+
+MEASURE 'Key measures'[Bridge KES] =
+    SUM ( reconciliation[amount_kes] )
+
+MEASURE 'Key measures'[Bridge reasons KES] =
+    CALCULATE ( SUM ( reconciliation[amount_kes] ), KEEPFILTERS ( reconciliation[line_type] = "reason" ) )
+
+MEASURE 'Key measures'[Sent to bank KES] =
+    CALCULATE ( SUM ( reconciliation[amount_kes] ), reconciliation[bridge_no] = 2, reconciliation[line_type] = "start" )
+
+MEASURE 'Key measures'[Received by bank KES] =
+    CALCULATE ( SUM ( reconciliation[amount_kes] ), reconciliation[bridge_no] = 2, reconciliation[line_type] = "end" )
+
+// Start plus reasons minus end, for each bridge and shop. ABS stops a gap in one
+// shop from hiding an opposite gap in another. Must be 0. Use it on a card only.
+MEASURE 'Key measures'[Unexplained KES] =
+    SUMX (
+        SUMMARIZE ( reconciliation, reconciliation[bridge_no], reconciliation[branch_id] ),
+        ABS (
+            CALCULATE ( SUM ( reconciliation[amount_kes] ), reconciliation[line_type] IN { "start", "reason" } )
+                - CALCULATE ( SUM ( reconciliation[amount_kes] ), reconciliation[line_type] = "end" )
+        )
+    )
+
+
+// ---- EXCEPTIONS ----
+
+MEASURE 'Key measures'[Exceptions] =
+    COUNTROWS ( exceptions )
+
+MEASURE 'Key measures'[Items to investigate] =
+    CALCULATE ( COUNTROWS ( exceptions ), KEEPFILTERS ( exception_types[group_name] = "Needs investigating" ) )
+
+MEASURE 'Key measures'[Items to investigate per 1,000 sales] =
+    DIVIDE ( [Items to investigate], [M-Pesa sales] ) * 1000
+
+// Blank unless exactly one kind of money is selected. This stops a total from
+// adding money owed to customers to money that never arrived.
+MEASURE 'Key measures'[Exception value KES] =
+    IF ( HASONEVALUE ( exception_types[money_effect] ), SUM ( exceptions[value_kes] ) )
+
+MEASURE 'Key measures'[No payment received KES] =
+    CALCULATE ( SUM ( exceptions[value_kes] ), KEEPFILTERS ( exception_types[money_effect] = "No payment received" ) )
+
+MEASURE 'Key measures'[Taken back KES] =
+    CALCULATE ( SUM ( exceptions[value_kes] ), KEEPFILTERS ( exception_types[money_effect] = "Received, then taken back" ) )
+
+MEASURE 'Key measures'[Refunds to check KES] =
+    CALCULATE ( SUM ( exceptions[value_kes] ), KEEPFILTERS ( exception_types[money_effect] = "Paid out" ) )
+
+MEASURE 'Key measures'[Not in the bank KES] =
+    CALCULATE ( SUM ( exceptions[value_kes] ), KEEPFILTERS ( exception_types[money_effect] = "Left the till, not in the bank" ) )
+
+MEASURE 'Key measures'[May be owed to customers KES] =
+    CALCULATE ( SUM ( exceptions[value_kes] ), KEEPFILTERS ( exception_types[money_effect] = "May be owed to a customer" ) )
+
+MEASURE 'Key measures'[Received, not recorded KES] =
+    CALCULATE ( SUM ( exceptions[value_kes] ), KEEPFILTERS ( exception_types[money_effect] = "Received, not recorded" ) )
+
+
+// ---- FAIR RATES FOR SHOPS AND CASHIERS ----
+// Each problem has its own base, so a rate only makes sense for one problem at a
+// time. These are blank until one problem is chosen.
+
+MEASURE 'Key measures'[Rate per 1,000] =
+    IF ( HASONEVALUE ( rates[problem] ), DIVIDE ( SUM ( rates[items] ), SUM ( rates[chances] ) ) * 1000 )
+
+// The other cashiers from the same home shop, without the cashier in this row.
+MEASURE 'Key measures'[Rate of colleagues] =
+    VAR this_items = SUM ( rates[items] )
+    VAR this_chances = SUM ( rates[chances] )
+    VAR shop_items = CALCULATE ( SUM ( rates[items] ), REMOVEFILTERS ( cashiers ), VALUES ( cashiers[home_shop] ) )
+    VAR shop_chances = CALCULATE ( SUM ( rates[chances] ), REMOVEFILTERS ( cashiers ), VALUES ( cashiers[home_shop] ) )
+    RETURN
+        IF (
+            HASONEVALUE ( rates[problem] ) && SELECTEDVALUE ( cashiers[cashier_id], "Not known" ) <> "Not known" && this_chances > 0,
+            DIVIDE ( shop_items - this_items, shop_chances - this_chances ) * 1000
+        )
+
+// Every other cashier in all shops.
+MEASURE 'Key measures'[Rate of all others] =
+    VAR this_items = SUM ( rates[items] )
+    VAR this_chances = SUM ( rates[chances] )
+    VAR all_items = CALCULATE ( SUM ( rates[items] ), REMOVEFILTERS ( shops ), REMOVEFILTERS ( cashiers ), cashiers[cashier_id] <> "Not known" )
+    VAR all_chances = CALCULATE ( SUM ( rates[chances] ), REMOVEFILTERS ( shops ), REMOVEFILTERS ( cashiers ), cashiers[cashier_id] <> "Not known" )
+    RETURN
+        IF (
+            HASONEVALUE ( rates[problem] ) && SELECTEDVALUE ( cashiers[cashier_id], "Not known" ) <> "Not known" && this_chances > 0,
+            DIVIDE ( all_items - this_items, all_chances - this_chances ) * 1000
+        )
+
+
+// ---- CHECK ----
+
+EVALUATE
+{
+    ( 1, "M-Pesa sales KES", [M-Pesa sales KES] ),
+    ( 2, "M-Pesa sales", [M-Pesa sales] ),
+    ( 3, "Matched %", ROUND ( [Matched %] * 100, 2 ) ),
+    ( 4, "Till payments KES", [Till payments KES] ),
+    ( 5, "Sales minus payments KES", [Sales minus payments KES] ),
+    ( 6, "Sent to bank KES", [Sent to bank KES] ),
+    ( 7, "Received by bank KES", [Received by bank KES] ),
+    ( 8, "Unexplained KES", [Unexplained KES] ),
+    ( 9, "Exceptions", [Exceptions] ),
+    ( 10, "Items to investigate", [Items to investigate] ),
+    ( 11, "No payment received KES", [No payment received KES] ),
+    ( 12, "Taken back KES", [Taken back KES] ),
+    ( 13, "Refunds to check KES", [Refunds to check KES] ),
+    ( 14, "Not in the bank KES", [Not in the bank KES] ),
+    ( 15, "May be owed to customers KES", [May be owed to customers KES] ),
+    ( 16, "Received, not recorded KES", [Received, not recorded KES] )
+}
+ORDER BY [Value1]
