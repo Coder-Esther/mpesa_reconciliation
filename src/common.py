@@ -1,5 +1,6 @@
 """Helpers shared by the stage scripts."""
 
+import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -13,6 +14,8 @@ def read_sql(name):
 def format_value(value):
     if value is None:
         return ""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
     if isinstance(value, str):
         return value
     return f"{value:,}"
@@ -42,3 +45,25 @@ def run_report_sql(connection, sql):
         table = to_markdown(connection.execute(query))
         sections.append(f"### {title}\n\n{note}{table}\n")
     return "\n".join(sections)
+
+
+def stop_if_checks_failed(connection, checks_table):
+    """Stop the script if any safety check found a problem."""
+    failed = connection.execute(
+        f"select check_name, problem_count from {checks_table} where problem_count <> 0"
+    ).fetchall()
+    if failed:
+        sys.exit(f"Safety checks failed, so no report was written: {failed}")
+
+
+def write_report(file_name, title, script, body):
+    path = PROJECT / "reports" / file_name
+    path.write_text(
+        f"# {title}\n\n"
+        f"The data is simulated. This file is written by `src/{script}`, "
+        "so do not edit it by hand. All amounts are in KES.\n\n"
+        f"{body}",
+        encoding="utf-8",
+        newline="\n",
+    )
+    print(f"Wrote {path.relative_to(PROJECT)}")

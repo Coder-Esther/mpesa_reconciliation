@@ -6,13 +6,10 @@ Writes the clean tables in data/processed/shop.duckdb and reports/03_cleaning_lo
 """
 
 import os
-import sys
 
 import duckdb
 
-from common import DATABASE, PROJECT, read_sql, run_report_sql
-
-REPORT = PROJECT / "reports" / "03_cleaning_log.md"
+from common import DATABASE, PROJECT, read_sql, run_report_sql, stop_if_checks_failed, write_report
 
 
 def main():
@@ -21,22 +18,9 @@ def main():
         connection.execute(read_sql("01_load_raw.sql"))
         connection.execute(read_sql("04_clean.sql"))
         log = run_report_sql(connection, read_sql("05_cleaning_log.sql"))
-        failed = connection.execute(
-            "select check_name, problem_count from cleaning_checks where problem_count <> 0"
-        ).fetchall()
+        stop_if_checks_failed(connection, "cleaning_checks")
 
-    if failed:
-        sys.exit(f"Cleaning checks failed, so no report was written: {failed}")
-
-    REPORT.write_text(
-        "# Cleaning log: shop data\n\n"
-        "The data is simulated. This file is written by `src/clean_data.py`, "
-        "so do not edit it by hand. All amounts are in KES.\n\n"
-        f"{log}",
-        encoding="utf-8",
-        newline="\n",
-    )
-    print(f"All checks passed. Wrote {REPORT.relative_to(PROJECT)}")
+    write_report("03_cleaning_log.md", "Cleaning log: shop data", "clean_data.py", log)
 
 
 if __name__ == "__main__":

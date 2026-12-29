@@ -8,7 +8,7 @@ investigating, and will provide a daily check.
 > are invented, and the statement is not Safaricom's real format. Results will
 > not transfer directly to real M-Pesa data.
 
-**Status:** in progress. Setup, data profiling and cleaning are complete.
+**Status:** in progress. Setup, data profiling, cleaning and matching are complete.
 
 ## Data
 
@@ -39,6 +39,7 @@ The last command confirms the raw files are unchanged.
 |---|---|---|
 | Profile the data and test the till balances | `.venv\Scripts\python.exe src\profile_data.py` | [Data profile](reports/02_data_profile.md) |
 | Build the clean tables and log every rule | `.venv\Scripts\python.exe src\clean_data.py` | [Cleaning log](reports/03_cleaning_log.md) |
+| Match sales to payments (run the cleaning step first) | `.venv\Scripts\python.exe src\match_sales.py` | [Matching results](reports/04_matching.md) |
 
 ## Folders
 

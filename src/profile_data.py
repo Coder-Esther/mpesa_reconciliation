@@ -9,9 +9,7 @@ import os
 
 import duckdb
 
-from common import DATABASE, PROJECT, read_sql, run_report_sql
-
-REPORT = PROJECT / "reports" / "02_data_profile.md"
+from common import DATABASE, PROJECT, read_sql, run_report_sql, write_report
 
 
 def main():
@@ -21,16 +19,8 @@ def main():
         profile = run_report_sql(connection, read_sql("02_profile.sql"))
         balance = run_report_sql(connection, read_sql("03_balance_test.sql"))
 
-    REPORT.write_text(
-        "# Data profile: shop data\n\n"
-        "The data is simulated. This file is written by `src/profile_data.py`, "
-        "so do not edit it by hand. All amounts are in KES.\n\n"
-        f"## Profile\n\n{profile}\n"
-        f"## Till balance test\n\n{balance}",
-        encoding="utf-8",
-        newline="\n",
-    )
-    print(f"Wrote {REPORT.relative_to(PROJECT)}")
+    body = f"## Profile\n\n{profile}\n## Till balance test\n\n{balance}"
+    write_report("02_data_profile.md", "Data profile: shop data", "profile_data.py", body)
 
 
 if __name__ == "__main__":
