@@ -9,7 +9,7 @@ investigating, and will provide a daily check.
 > not transfer directly to real M-Pesa data.
 
 **Status:** in progress. Setup, data profiling, cleaning, matching,
-reconciliation and the exceptions table are complete.
+reconciliation, the exceptions table and pattern analysis are complete.
 
 ## Data
 
@@ -43,6 +43,7 @@ The last command confirms the raw files are unchanged.
 | Match sales to payments (run the cleaning step first) | `.venv\Scripts\python.exe src\match_sales.py` | [Matching results](reports/04_matching.md) |
 | Build the three reconciliation bridges (run the matching step first) | `.venv\Scripts\python.exe src\reconcile.py` | [Reconciliation](reports/05_reconciliation.md) |
 | Build the exceptions table (run the reconciliation step first) | `.venv\Scripts\python.exe src\find_exceptions.py` | [Exceptions](reports/06_exceptions.md) and [full list](reports/06_exceptions.csv) |
+| Compare rates and test for patterns (run the exceptions step first) | `.venv\Scripts\python.exe src\find_patterns.py` | [Patterns](reports/07_patterns.md) |
 
 ## Folders
 
