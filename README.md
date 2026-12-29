@@ -10,7 +10,7 @@ investigating, and will provide a daily check.
 
 **Status:** in progress. Part A's analysis is complete: profiling, cleaning,
 matching, reconciliation, exceptions, patterns and the answer key check. Part B
-(the fraud model) has been explored but not built.
+(the fraud model) has its data ready, but no model yet.
 
 ## Data
 
@@ -52,6 +52,7 @@ Part B uses PaySim only and keeps it in its own database file.
 | Step | Command | Output |
 |---|---|---|
 | Load and explore PaySim | `.venv\Scripts\python.exe src\explore_paysim.py` | [Exploring PaySim](reports/09_paysim.md) |
+| Build features without leakage and split by time (run the exploring step first) | `.venv\Scripts\python.exe src\build_features.py` | [Features and time split](reports/10_features.md) |
 
 ## Folders
 
