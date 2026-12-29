@@ -10,7 +10,7 @@ investigating, and will provide a daily check.
 
 **Status:** in progress. Part A's analysis is complete: profiling, cleaning,
 matching, reconciliation, exceptions, patterns and the answer key check. Part B
-(the fraud model) has compared three approaches. The alert threshold is next.
+(the fraud model) has compared three approaches and chosen an alert threshold from assumed costs.
 
 ## Data
 
@@ -54,6 +54,7 @@ Part B uses PaySim only and keeps it in its own database file.
 | Load and explore PaySim | `.venv\Scripts\python.exe src\explore_paysim.py` | [Exploring PaySim](reports/09_paysim.md) |
 | Build features without leakage and split by time (run the exploring step first) | `.venv\Scripts\python.exe src\build_features.py` | [Features and time split](reports/10_features.md) |
 | Compare a rule and two models (10 to 20 minutes) | `.venv\Scripts\python.exe src\train_models.py` | [Comparing fraud models](reports/11_models.md) |
+| Choose an alert threshold from assumed costs | `.venv\Scripts\python.exe src\choose_threshold.py` | [Choosing an alert threshold](reports/12_threshold.md) |
 
 ## Folders
 
