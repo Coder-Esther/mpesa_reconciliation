@@ -1,0 +1,46 @@
+# M-Pesa Reconciliation
+
+A six-shop retailer's shop system, M-Pesa tills and bank account do not agree.
+This project finds out why, separates honest mistakes from items that need
+investigating, and will provide a daily check.
+
+> **Both datasets are simulated.** The shops, staff, customers and transactions
+> are invented, and the statement is not Safaricom's real format. Results will
+> not transfer directly to real M-Pesa data.
+
+**Status:** in progress. Project setup is complete.
+
+## Data
+
+| Part | Folder | Description |
+|---|---|---|
+| A | `data/raw/shop` | Simulated shop sales, till statements, refunds and bank deposits, October to December 2025. See [the data guide](data/DATA_README.md). |
+| B | `data/raw/paysim` | PaySim, a separate simulated dataset for the fraud model. Not stored here because of its size. |
+
+The two parts are unrelated and are never joined or compared.
+
+To get PaySim, download `PS_20174392719_1491204439457_log.csv` from
+[Kaggle](https://www.kaggle.com/datasets/ealaxi/paysim1) and put it in
+`data/raw/paysim`.
+
+## Setup (Windows PowerShell, Python 3.14)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe src\check_raw_files.py
+```
+
+The last command confirms the raw files are unchanged.
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `data/raw` | Original files. Never edited. |
+| `data/processed` | Files built by the code |
+| `sql` | SQL queries, numbered in running order |
+| `src` | Python scripts |
+| `tests` | Automated tests |
+| `reports` | Results |
+| `docs` | Supporting documents |

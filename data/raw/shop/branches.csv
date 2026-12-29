@@ -1,0 +1,7 @@
+branch_id,branch_name,county,till_number,opening_balance
+B01,Nairobi CBD,Nairobi,TILL-01,5000
+B02,Thika,Kiambu,TILL-02,5000
+B03,Nakuru,Nakuru,TILL-03,5000
+B04,Kisumu,Kisumu,TILL-04,5000
+B05,Mombasa,Mombasa,TILL-05,5000
+B06,Eldoret,Uasin Gishu,TILL-06,5000

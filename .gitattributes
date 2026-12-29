@@ -1,0 +1,4 @@
+# Store raw data byte for byte. Without this, Git on Windows may change
+# line endings and the raw file check would fail.
+data/raw/** -text
+data/raw_checksums.csv text eol=lf

@@ -1,0 +1,10 @@
+# Part A: reconciliation
+duckdb==2.0.1
+pandas==3.1.2
+
+# Part B: fraud model
+scikit-learn==1.10.0
+lightgbm==4.7.0
+
+# Tests
+pytest==9.2.0

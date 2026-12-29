@@ -1,0 +1,19 @@
+# Virtual environment and Python cache
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Original zip files, and PaySim (494 MB, over GitHub's 100 MB file limit)
+data/downloads/
+data/raw/paysim/*
+!data/raw/paysim/.gitkeep
+
+# Files the code can rebuild
+data/processed/*
+!data/processed/.gitkeep
+
+# Secrets and editor files
+.env
+.vscode/
+.idea/
+.spyproject/
