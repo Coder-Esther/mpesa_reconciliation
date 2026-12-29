@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
+RAW_SHOP = PROJECT / "data" / "raw" / "shop"
 DATABASE = PROJECT / "data" / "processed" / "shop.duckdb"
 # Part B has its own database, so the two datasets can never be joined by accident.
 PAYSIM_DATABASE = PROJECT / "data" / "processed" / "paysim.duckdb"
@@ -11,6 +12,12 @@ PAYSIM_DATABASE = PROJECT / "data" / "processed" / "paysim.duckdb"
 
 def read_sql(name):
     return (PROJECT / "sql" / name).read_text(encoding="utf-8")
+
+
+def load_raw(connection, folder=RAW_SHOP):
+    """Load the six shop files from a folder, exactly as they are."""
+    connection.execute("set variable shop_folder = $folder", {"folder": Path(folder).as_posix()})
+    connection.execute(read_sql("01_load_raw.sql"))
 
 
 def format_value(value):
@@ -27,7 +34,10 @@ def to_markdown(result):
     """Turn a query result into a Markdown table."""
     columns = [column[0] for column in result.description]
     lines = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
-    for row in result.fetchall():
+    rows = result.fetchall()
+    if not rows:
+        return "None."
+    for row in rows:
         lines.append("| " + " | ".join(format_value(value) for value in row) + " |")
     return "\n".join(lines)
 

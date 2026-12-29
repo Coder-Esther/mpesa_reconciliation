@@ -36,6 +36,7 @@ Every problem_count must be 0, or the script stops with an error.
 | Amounts rounded when converted from text | 0 |
 | Tills whose balance no longer adds up | 0 |
 | Cash or card sales that have an M-Pesa code | 0 |
+| Sales with a status we do not know | 0 |
 
 ### M-Pesa sales after cleaning
 

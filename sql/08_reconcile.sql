@@ -129,7 +129,7 @@ from bank_deposits group by till_number;
 
 -- BRIDGE 3: OPENING TO CLOSING TILL BALANCE -----------------------------------
 insert into bridge_lines
-select 3, 1, 'start', 'Opening balance, 1 October 2025', till_number, 1, opening_balance
+select 3, 1, 'start', 'Opening balance', till_number, 1, opening_balance
 from branches
 union all
 select 3, 2, 'reason', 'Add: customer payments', till_number, count(*), sum(paid_in)
@@ -155,9 +155,10 @@ from statement group by till_number;
 create or replace view bridge_unexplained as
 select
     bridge, till_number,
-    sum(amount_kes) filter (line_type = 'start') as start_kes,
+    -- A till can have no lines on one side, such as no deposits yet. That is 0.
+    coalesce(sum(amount_kes) filter (line_type = 'start'), 0) as start_kes,
     coalesce(sum(amount_kes) filter (line_type = 'reason'), 0) as reasons_kes,
-    sum(amount_kes) filter (line_type = 'end') as end_kes,
+    coalesce(sum(amount_kes) filter (line_type = 'end'), 0) as end_kes,
     start_kes + reasons_kes - end_kes as unexplained_kes
 from bridge_lines
 group by bridge, till_number;

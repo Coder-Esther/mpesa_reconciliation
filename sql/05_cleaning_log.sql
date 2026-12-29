@@ -83,7 +83,10 @@ from (
 )
 union all
 select 'Cash or card sales that have an M-Pesa code', count(*)
-from sales where payment_method <> 'M-Pesa' and mpesa_code is not null;
+from sales where payment_method <> 'M-Pesa' and mpesa_code is not null
+union all
+select 'Sales with a status we do not know', count(*)
+from raw_pos_sales where status is null or status not in ('Completed', 'Voided');
 
 -- title: Cleaning rules
 -- note: value_of_rows_kes is the value of the rows a rule touched. change_to_total_kes is how much the rule changed the table's total. Rows can fall under more than one rule, so do not add the values together.

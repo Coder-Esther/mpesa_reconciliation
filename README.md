@@ -2,14 +2,15 @@
 
 A six-shop retailer's shop system, M-Pesa tills and bank account do not agree.
 This project finds out why, separates honest mistakes from items that need
-investigating, and will provide a daily check.
+investigating, and provides a daily check.
 
 > **Both datasets are simulated.** The shops, staff, customers and transactions
 > are invented, and the statement is not Safaricom's real format. Results will
 > not transfer directly to real M-Pesa data.
 
 **Status:** in progress. Part A's analysis is complete: profiling, cleaning,
-matching, reconciliation, exceptions, patterns and the answer key check. Part B
+matching, reconciliation, exceptions, patterns, the answer key check and a daily
+check with tests. Part B
 (the fraud model) has compared three approaches and chosen an alert threshold from assumed costs.
 
 ## Data
@@ -46,6 +47,33 @@ The last command confirms the raw files are unchanged.
 | Build the exceptions table (run the reconciliation step first) | `.venv\Scripts\python.exe src\find_exceptions.py` | [Exceptions](reports/06_exceptions.md) and [full list](reports/06_exceptions.csv) |
 | Compare rates and test for patterns (run the exceptions step first) | `.venv\Scripts\python.exe src\find_patterns.py` | [Patterns](reports/07_patterns.md) |
 | Score the results against the answer key (the key is not in this repository) | `.venv\Scripts\python.exe src\score_answer_key.py` | [Answer key check](reports/08_answer_key.md) |
+
+### Daily check
+
+```powershell
+.venv\Scripts\python.exe src\daily_check.py "C:\path\to\new files"
+```
+
+The folder must hold the same six files as `data/raw/shop`, with the same columns.
+
+- **Export the whole period so far, not one day.** Deposits, refunds and
+  reversals arrive on later days, and patterns need history.
+- `opening_balance` in `branches.csv` must be the till balance before the first
+  statement row.
+- Results go to `data/processed/daily`: a report and a full list for each day.
+  Each run is compared with the previous day's list, so the report shows what is
+  new, still open and cleared.
+- If a file is missing or a till balance does not add up, the check stops,
+  explains why and writes nothing.
+
+To try it on the project's own files, use `data\raw\shop` as the folder. To run
+the tests:
+
+```powershell
+.venv\Scripts\python.exe -m pytest
+```
+
+### Part B
 
 Part B uses PaySim only and keeps it in its own database file.
 

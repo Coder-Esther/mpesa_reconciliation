@@ -49,7 +49,17 @@ insert into exception_types values
     (20, 'Money in transit to the bank', 'Normal event', 'Timing only', 'Confirm that it arrives in the next bank file.'),
     (21, 'Payment confirmation delayed', 'Normal event', 'Received in full', 'None.'),
     (22, 'One payment for two receipts', 'Normal event', 'Received in full', 'None.'),
-    (23, 'Voided sale with no payment', 'Normal event', 'No money involved', 'None.');
+    (23, 'Voided sale with no payment', 'Normal event', 'No money involved', 'None.'),
+    -- Types 24 to 31 do not occur in October to December 2025. The daily check
+    -- (stage 13) needs them, because new files can contain them.
+    (24, 'No code and no payment found', 'Needs investigating', 'No payment received', 'Ask the cashier how the payment was confirmed and look for the customer''s M-Pesa message.'),
+    (25, 'Match needs a person to decide', 'Needs investigating', 'Not settled yet', 'Compare the receipt with the possible payment and decide whether they belong together.'),
+    (26, 'Reversal with no completed sale', 'Needs investigating', 'Received, then taken back', 'Ask the provider what was reversed and why, and look for the sale.'),
+    (27, 'Refund records and statement disagree', 'Needs investigating', 'Paid out', 'Compare the refund form with the till statement and find the missing or different record.'),
+    (28, 'Bank received more than was withdrawn', 'Needs investigating', 'In the bank, not explained', 'Ask the bank for the deposit advice.'),
+    (29, 'Bank deposit with no withdrawal', 'Needs investigating', 'In the bank, not explained', 'Ask the bank who paid it in and check the reference and till number.'),
+    (30, 'Voided sale, payment returned', 'Normal event', 'Received, then returned', 'None.'),
+    (31, 'Voided sale with an unknown code', 'Normal event', 'No money involved', 'None. The sale was cancelled, so no payment is expected.');
 
 -- reference identifies the item. pattern_key is what we count to see whether a
 -- type keeps happening for the same cashier, customer, shop or amount.
@@ -90,7 +100,19 @@ insert into found
 select 1, receipt_no, receipt_no, mpesa_code, corrected_time, branch_id, cashier_id, null, amount,
     'shop ' || branch_id,
     'The typed code ' || mpesa_code || ' is not on any till, and the statement is complete. No unused payment has a similar code, or the same till, amount and time.'
-from sale_facts where detail = 'Code is not on the statement';
+from sale_facts where detail = 'Code is not on the statement' and not is_voided;
+
+insert into found
+select 24, receipt_no, receipt_no, null, corrected_time, branch_id, cashier_id, null, amount,
+    'cashier ' || cashier_id,
+    'No code was typed, and no unused payment has the same till and amount at that time.'
+from sale_facts where detail = 'No code and no payment found';
+
+insert into found
+select 31, receipt_no, receipt_no, mpesa_code, corrected_time, branch_id, cashier_id, null, amount, null,
+    'The sale is voided and its code ' || mpesa_code || ' did not pay for it.'
+from sale_facts
+where is_voided and detail in ('Code is not on the statement', 'Code already used on another receipt');
 
 insert into found
 select 2, s.receipt_no, s.receipt_no, s.mpesa_code, s.corrected_time, s.branch_id, s.cashier_id, null, s.amount,
@@ -99,7 +121,7 @@ select 2, s.receipt_no, s.receipt_no, s.mpesa_code, s.corrected_time, s.branch_i
         || round((epoch(s.corrected_time) - epoch(m.corrected_time)) / 60)::int || ' minutes earlier. The payment was ' || kes(m.paid_in) || ', enough for one receipt.'
 from sale_facts s
 join match_facts m on m.transaction_code = s.mpesa_code
-where s.detail = 'Code already used on another receipt';
+where s.detail = 'Code already used on another receipt' and not s.is_voided;
 
 insert into found
 select 3, r.transaction_code, null, r.transaction_code, min(s.corrected_time), min(s.branch_id), min(s.cashier_id), min(p.customer_ref),
@@ -109,28 +131,48 @@ select 3, r.transaction_code, null, r.transaction_code, min(s.corrected_time), m
 from review_list r
 join sale_facts s on s.receipt_no = r.receipt_no
 join statement p on p.transaction_code = r.transaction_code
-where r.step = 1
+where r.step = 1 and r.reason like 'code is on several receipts%'
 group by r.transaction_code;
+
+-- Everything else on the review list, one row per receipt.
+insert into found
+select 25, r.receipt_no, r.receipt_no, if(count(*) = 1, min(r.transaction_code), null), min(s.corrected_time), min(s.branch_id), min(s.cashier_id), null,
+    min(s.amount), null,
+    'Possible payment: ' || string_agg(r.transaction_code || ' (' || r.reason || ', ' || round(r.gap_seconds / 60)::int || ' minutes after the sale)', '; ' order by r.transaction_code) || '.'
+from review_list r
+join sale_facts s on s.receipt_no = r.receipt_no
+where r.reason not like 'code is on several receipts%'
+group by r.receipt_no;
 
 
 -- MONEY TAKEN BACK OR PAID OUT ------------------------------------------------
+-- One payment can cover two receipts, so the receipts are grouped.
 insert into found
-select 4, r.transaction_code, m.receipt_no, r.original_code, r.completed_at, r.branch_id, m.cashier_id, r.customer_ref, r.withdrawn,
+select 4, r.transaction_code, min(m.receipt_no), r.original_code, r.completed_at, r.branch_id, min(m.cashier_id), r.customer_ref, r.withdrawn,
     'customer ' || r.customer_ref,
-    'Payment ' || r.original_code || ' was reversed ' || round((epoch(r.completed_at) - epoch(m.completed_at)) / 3600, 1) || ' hours later. Receipt ' || m.receipt_no || ' still shows as completed.'
+    'Payment ' || r.original_code || ' was reversed ' || round((epoch(r.completed_at) - epoch(min(m.completed_at))) / 3600, 1) || ' hours later. Receipt ' || string_agg(m.receipt_no, ' and ' order by m.receipt_no) || ' still shows as completed.'
 from statement r
 join match_facts m on m.transaction_code = r.original_code
-where r.transaction_type = 'Reversal' and not m.is_voided;
+where r.transaction_type = 'Reversal' and not m.is_voided
+group by r.transaction_code, r.original_code, r.completed_at, r.branch_id, r.customer_ref, r.withdrawn;
+
+insert into found
+select 26, transaction_code, null, transaction_code, completed_at, branch_id, null, customer_ref, withdrawn,
+    'customer ' || customer_ref,
+    'Reverses payment ' || coalesce(original_code, '(not given)') || ', which is not matched to any sale.'
+from statement
+where transaction_type = 'Reversal'
+  and (original_code is null or original_code not in (select transaction_code from matches));
 
 -- The rules: a supervisor must approve, and the money must go to the payer.
 insert into found
 with refund_facts as (
     select
         r.*, out.customer_ref as refunded_to, m.customer_ref as paid_by,
-        a.role <> 'Supervisor' or r.approved_by = r.cashier_id as approval_broken,
+        a.role is distinct from 'Supervisor' or r.approved_by = r.cashier_id as approval_broken,
         out.customer_ref is distinct from m.customer_ref as customer_differs
     from refunds r
-    join cashiers a on a.cashier_id = r.approved_by
+    left join cashiers a on a.cashier_id = r.approved_by
     join statement out on out.transaction_code = r.mpesa_code
     left join match_facts m on m.receipt_no = r.receipt_no
 )
@@ -141,6 +183,20 @@ select 5, refund_no, receipt_no, mpesa_code, refund_time, branch_id, cashier_id,
         if(customer_differs, 'Sent to ' || refunded_to || ', but ' || coalesce(paid_by, 'an unknown customer') || ' paid for the sale.', null))
 from refund_facts
 where approval_broken or customer_differs;
+
+-- Every refund should be in both the shop's refund file and the till statement.
+insert into found
+select 27, coalesce(r.mpesa_code, p.transaction_code), r.receipt_no, coalesce(r.mpesa_code, p.transaction_code),
+    coalesce(p.completed_at, r.refund_time), coalesce(p.branch_id, r.branch_id), r.cashier_id, p.customer_ref,
+    abs(coalesce(p.withdrawn, 0) - coalesce(r.amount, 0)), null,
+    case
+        when r.refund_no is null then kes(p.withdrawn) || ' was refunded from the till, but the shop has no refund record.'
+        when p.transaction_code is null then 'Refund ' || r.refund_no || ' for ' || kes(r.amount) || ' is recorded, but it is not on the statement.'
+        else 'Refund ' || r.refund_no || ' is recorded as ' || kes(r.amount) || ', but ' || kes(p.withdrawn) || ' left the till.'
+    end
+from refunds r
+full join (select * from statement where transaction_type = 'Refund') p on p.transaction_code = r.mpesa_code
+where p.withdrawn is distinct from r.amount;
 
 
 -- TILL TO BANK ----------------------------------------------------------------
@@ -159,6 +215,15 @@ from bank_matches b
 join statement w on w.transaction_code = b.transaction_code
 where b.status in ('Not received', 'Received short', 'In transit');
 
+insert into found
+select if(m.withdrawn is null, 29, 28), m.transaction_code || ' ' || m.till_number, null, m.transaction_code, m.deposit_date, b.branch_id, null, null,
+    m.deposited - coalesce(m.withdrawn, 0), null,
+    if(m.withdrawn is null, kes(m.deposited) || ' arrived, but this till has no withdrawal with this reference.',
+        kes(m.withdrawn) || ' left the till and ' || kes(m.deposited) || ' arrived.')
+from bank_matches m
+join branches b on b.till_number = m.till_number
+where m.status in ('Received over', 'Deposit with no withdrawal');
+
 
 -- MATCHED, BUT SOMETHING DISAGREES --------------------------------------------
 insert into found
@@ -172,15 +237,22 @@ where sale_amount <> payment_share and not is_voided;
 insert into found
 select 10, receipt_no, receipt_no, transaction_code, corrected_time, branch_id, cashier_id, customer_ref, payment_share, null,
     'Sold at ' || branch_id || ' but paid into ' || paid_till || ' (' || paid_branch_id || '). Code, amount and time agree.'
-from match_facts where not same_till;
+from match_facts where not same_till and not is_voided;
 
+-- Listed under the shop whose till holds the money.
 insert into found
-select 11, receipt_no, receipt_no, transaction_code, corrected_time, branch_id, cashier_id, customer_ref, payment_share, null,
-    'The sale is voided, but payment ' || transaction_code || ' was received and has not been refunded or reversed.'
-from match_facts m
-where is_voided
-  and receipt_no not in (select receipt_no from refunds)
-  and transaction_code not in (select original_code from statement where original_code is not null);
+with voided as (
+    select
+        *,
+        receipt_no in (select receipt_no from refunds)
+            or transaction_code in (select original_code from statement where original_code is not null) as returned
+    from match_facts
+    where is_voided
+)
+select if(returned, 30, 11), receipt_no, receipt_no, transaction_code, corrected_time, paid_branch_id, cashier_id, customer_ref, payment_share, null,
+    'The sale is voided, ' || if(returned, 'and payment ' || transaction_code || ' was refunded or reversed.',
+        'but payment ' || transaction_code || ' was received and has not been refunded or reversed.')
+from voided;
 
 
 -- PAYMENTS WITH NO M-PESA SALE ------------------------------------------------
@@ -269,8 +341,10 @@ select 23, receipt_no, receipt_no, null, corrected_time, branch_id, cashier_id, 
     'The sale is voided, has no code, and no payment is linked to it.'
 from sale_facts where detail = 'Voided with no code, no payment expected';
 
+-- The reference counts the copies. A row number would change as the file grows,
+-- and the daily check would then report the same repeat as new every day.
 insert into found
-select 19, r.transaction_code || ' row ' || r.source_row, null, r.transaction_code, r.completed_at::timestamp, b.branch_id, null, r.customer_ref,
+select 19, r.transaction_code || ' copy ' || (1 + row_number() over (partition by r.transaction_code order by r.source_row)), null, r.transaction_code, r.completed_at::timestamp, b.branch_id, null, r.customer_ref,
     r.paid_in::decimal(12, 2) + r.withdrawn::decimal(12, 2), null,
     'File row ' || r.source_row || ' repeats an earlier row in every column, including the balance.'
 from raw_mpesa_statement r

@@ -9,20 +9,37 @@ with expected as (
         ('Sale amount is more than the payment', 1, 7, -1),
         ('Sale amount is less than the payment', 1, 8, 1),
         ('Paid into another shop''s till', 1, 9, -1),
-        ('Payment for a voided sale', 1, 11, 1),
+        ('No code and no payment found', 1, 4, -1),
+        ('Payments for voided sales (two types)', 1, 11, 1),
         ('Payments with no M-Pesa sale (three types)', 1, 12, 1),
         ('Money in transit to the bank', 2, 2, -1),
         ('Withdrawal not received by the bank', 2, 3, -1),
         ('Bank received less than was withdrawn', 2, 4, -1),
-        ('Payment reversed after a completed sale', 3, 4, -1)
+        ('Bank received more than was withdrawn', 2, 5, 1),
+        ('Bank deposit with no withdrawal', 2, 6, 1),
+        ('Payments reversed (all types)', 3, 4, -1)
     ) as v(exception_type, bridge, line_no, sign)
 ),
-actual as (
+listed as (
     select
-        if(exception_type in ('Possible double payment', 'M-Pesa sale recorded as cash', 'Payment with no sale recorded'),
-            'Payments with no M-Pesa sale (three types)', exception_type) as exception_type,
-        branch_id, count(*) as items, sum(value_kes) as value_kes
+        case
+            when exception_type in ('Possible double payment', 'M-Pesa sale recorded as cash', 'Payment with no sale recorded') then 'Payments with no M-Pesa sale (three types)'
+            when exception_type in ('Payment for a voided sale', 'Voided sale, payment returned') then 'Payments for voided sales (two types)'
+            when exception_type in ('Payment reversed after a completed sale', 'Reversal with no completed sale') then 'Payments reversed (all types)'
+            else exception_type
+        end as exception_type,
+        branch_id, value_kes
     from exceptions
+    union all
+    -- Reversals of voided sales are normal, and are listed under the sale.
+    select 'Payments reversed (all types)', r.branch_id, r.withdrawn
+    from statement r
+    join exceptions e on e.exception_type = 'Voided sale, payment returned' and e.transaction_code = r.original_code
+    where r.transaction_type = 'Reversal'
+),
+actual as (
+    select exception_type, branch_id, count(*) as items, sum(value_kes) as value_kes
+    from listed
     group by all
 )
 select
@@ -53,6 +70,7 @@ select 'Unmatched or review payments with no exception', count(*)
 from payment_status p
 where p.status <> 'Matched'
   and p.transaction_code not in (select transaction_code from exceptions where transaction_code is not null)
+  and p.transaction_code not in (select transaction_code from review_list where receipt_no in (select receipt_no from exceptions where receipt_no is not null))
 union all
 select 'Exceptions with no evidence or a negative value', count(*)
 from exceptions where coalesce(evidence, '') = '' or value_kes < 0

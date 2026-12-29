@@ -49,7 +49,7 @@ The closing balance is read from the last row of the statement, not calculated f
 
 | line | items | total_kes | nairobi_cbd | thika | nakuru | kisumu | mombasa | eldoret |
 |---|---|---|---|---|---|---|---|---|
-| Opening balance, 1 October 2025 | 6 | 30,000.00 | 5,000.00 | 5,000.00 | 5,000.00 | 5,000.00 | 5,000.00 | 5,000.00 |
+| Opening balance | 6 | 30,000.00 | 5,000.00 | 5,000.00 | 5,000.00 | 5,000.00 | 5,000.00 | 5,000.00 |
 | Add: customer payments | 41,663 | 35,347,550.00 | 7,681,396.00 | 5,456,597.00 | 6,160,347.00 | 5,085,611.00 | 6,649,262.00 | 4,314,337.00 |
 | Less: refunds to customers | 158 | -148,050.00 | -26,523.00 | -15,945.00 | -47,659.00 | -19,817.00 | -25,801.00 | -12,305.00 |
 | Less: payments reversed | 24 | -61,427.00 | -46,029.00 | 0.00 | -15,398.00 | 0.00 | 0.00 | 0.00 |
