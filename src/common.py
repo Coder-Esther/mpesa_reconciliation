@@ -5,6 +5,8 @@ from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
 DATABASE = PROJECT / "data" / "processed" / "shop.duckdb"
+# Part B has its own database, so the two datasets can never be joined by accident.
+PAYSIM_DATABASE = PROJECT / "data" / "processed" / "paysim.duckdb"
 
 
 def read_sql(name):
@@ -56,12 +58,12 @@ def stop_if_checks_failed(connection, checks_table):
         sys.exit(f"Safety checks failed, so no report was written: {failed}")
 
 
-def write_report(file_name, title, script, body):
+def write_report(file_name, title, script, body, amounts="All amounts are in KES."):
     path = PROJECT / "reports" / file_name
     path.write_text(
         f"# {title}\n\n"
         f"The data is simulated. This file is written by `src/{script}`, "
-        "so do not edit it by hand. All amounts are in KES.\n\n"
+        f"so do not edit it by hand. {amounts}\n\n"
         f"{body}",
         encoding="utf-8",
         newline="\n",

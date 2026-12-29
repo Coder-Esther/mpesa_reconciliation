@@ -8,8 +8,9 @@ investigating, and will provide a daily check.
 > are invented, and the statement is not Safaricom's real format. Results will
 > not transfer directly to real M-Pesa data.
 
-**Status:** in progress. Setup, data profiling, cleaning, matching,
-reconciliation, exceptions, pattern analysis and the answer key check are complete.
+**Status:** in progress. Part A's analysis is complete: profiling, cleaning,
+matching, reconciliation, exceptions, patterns and the answer key check. Part B
+(the fraud model) has been explored but not built.
 
 ## Data
 
@@ -38,13 +39,19 @@ The last command confirms the raw files are unchanged.
 
 | Step | Command | Output |
 |---|---|---|
-| Profile the data and test the till balances | `.venv\Scripts\python.exe src\profile_data.py` | [Data profile](reports/02_data_profile.md) |
+| Part A: profile the data and test the till balances | `.venv\Scripts\python.exe src\profile_data.py` | [Data profile](reports/02_data_profile.md) |
 | Build the clean tables and log every rule | `.venv\Scripts\python.exe src\clean_data.py` | [Cleaning log](reports/03_cleaning_log.md) |
 | Match sales to payments (run the cleaning step first) | `.venv\Scripts\python.exe src\match_sales.py` | [Matching results](reports/04_matching.md) |
 | Build the three reconciliation bridges (run the matching step first) | `.venv\Scripts\python.exe src\reconcile.py` | [Reconciliation](reports/05_reconciliation.md) |
 | Build the exceptions table (run the reconciliation step first) | `.venv\Scripts\python.exe src\find_exceptions.py` | [Exceptions](reports/06_exceptions.md) and [full list](reports/06_exceptions.csv) |
 | Compare rates and test for patterns (run the exceptions step first) | `.venv\Scripts\python.exe src\find_patterns.py` | [Patterns](reports/07_patterns.md) |
 | Score the results against the answer key (the key is not in this repository) | `.venv\Scripts\python.exe src\score_answer_key.py` | [Answer key check](reports/08_answer_key.md) |
+
+Part B uses PaySim only and keeps it in its own database file.
+
+| Step | Command | Output |
+|---|---|---|
+| Load and explore PaySim | `.venv\Scripts\python.exe src\explore_paysim.py` | [Exploring PaySim](reports/09_paysim.md) |
 
 ## Folders
 
