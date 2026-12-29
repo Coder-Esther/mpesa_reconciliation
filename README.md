@@ -8,7 +8,7 @@ investigating, and will provide a daily check.
 > are invented, and the statement is not Safaricom's real format. Results will
 > not transfer directly to real M-Pesa data.
 
-**Status:** in progress. Project setup is complete.
+**Status:** in progress. Setup and data profiling are complete.
 
 ## Data
 
@@ -32,6 +32,12 @@ python -m venv .venv
 ```
 
 The last command confirms the raw files are unchanged.
+
+## Run
+
+| Step | Command | Output |
+|---|---|---|
+| Profile the data and test the till balances | `.venv\Scripts\python.exe src\profile_data.py` | [Data profile](reports/02_data_profile.md) |
 
 ## Folders
 
