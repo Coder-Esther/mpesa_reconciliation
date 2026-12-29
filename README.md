@@ -8,8 +8,8 @@ investigating, and will provide a daily check.
 > are invented, and the statement is not Safaricom's real format. Results will
 > not transfer directly to real M-Pesa data.
 
-**Status:** in progress. Setup, data profiling, cleaning, matching and
-reconciliation are complete.
+**Status:** in progress. Setup, data profiling, cleaning, matching,
+reconciliation and the exceptions table are complete.
 
 ## Data
 
@@ -42,6 +42,7 @@ The last command confirms the raw files are unchanged.
 | Build the clean tables and log every rule | `.venv\Scripts\python.exe src\clean_data.py` | [Cleaning log](reports/03_cleaning_log.md) |
 | Match sales to payments (run the cleaning step first) | `.venv\Scripts\python.exe src\match_sales.py` | [Matching results](reports/04_matching.md) |
 | Build the three reconciliation bridges (run the matching step first) | `.venv\Scripts\python.exe src\reconcile.py` | [Reconciliation](reports/05_reconciliation.md) |
+| Build the exceptions table (run the reconciliation step first) | `.venv\Scripts\python.exe src\find_exceptions.py` | [Exceptions](reports/06_exceptions.md) and [full list](reports/06_exceptions.csv) |
 
 ## Folders
 
